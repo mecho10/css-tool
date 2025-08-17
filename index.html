@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Box Model 互動可視化</title>
+  <style>
+    :root {
+      --m: 24;   /* margin px */
+      --p: 16;   /* padding px */
+      --b: 4;    /* border px */
+    }
+    * { box-sizing: content-box; }
+    body {
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Noto Sans, Arial;
+      margin: 0; padding: 24px; background: #f6f7fb; color: #111;
+    }
+    h1 { margin: 0 0 8px; font-size: 20px; }
+    p.tip { margin: 0 0 16px; color: #444; }
+    .panel {
+      display: grid; gap: 18px; grid-template-columns: 320px 1fr; align-items: start;
+      max-width: 1100px; margin: 0 auto;
+    }
+    .controls {
+      background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; box-shadow: 0 6px 24px rgba(0,0,0,.06);
+    }
+    .control { margin-bottom: 14px; }
+    .control label { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px; }
+    .control input[type="range"] { width: 100%; }
+    .value { font-variant-numeric: tabular-nums; }
+
+    .stageWrap { background: #eef2ff; border-radius: 14px; padding: 16px; border: 1px solid #dbeafe; box-shadow: inset 0 0 0 1px rgba(0,0,0,.02); }
+    .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; font-size: 13px; }
+    .dot { width: 12px; height: 12px; border-radius: 2px; display: inline-block; vertical-align: -2px; margin-right: 6px; }
+    .c-margin { background: repeating-linear-gradient(45deg, #fde5ef, #fde5ef 6px, #ffd5e6 6px, #ffd5e6 12px); border: 1px dashed #f472b6; }
+    .c-border { background: #fecaca; }
+    .c-padding { background: #fde68a; }
+    .c-content { background: #bfdbfe; }
+
+    .wrapper { background: repeating-linear-gradient(45deg, #fff, #fff 8px, #f7fafc 8px, #f7fafc 16px); border-radius: 12px; padding: 18px; position: relative; }
+
+    .box { margin: calc(var(--m) * 1px); border: calc(var(--b) * 1px) solid #ef4444; background: #fde68a55; padding: calc(var(--p) * 1px); border-radius: 10px; position: relative; }
+
+    .content { background: #bfdbfe; min-width: 220px; min-height: 90px; display: grid; place-items: center; border-radius: 6px; font-weight: 600; }
+
+    .labels { position: relative; font-size: 12px; color: #111; margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .labels code { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; display: block; box-shadow: 0 3px 10px rgba(0,0,0,.04); }
+
+    .hint { font-size: 12px; color: #555; margin-top: 8px; }
+
+    .outline { outline: 2px dashed #f472b6; outline-offset: calc(var(--m) * 1px); border-radius: 10px; }
+
+    .footerNote { margin-top: 14px; font-size: 12px; color: #666; }
+  </style>
+</head>
+<body>
+  <h1>CSS 盒模型互動可視化（margin / border / padding）</h1>
+  <p class="tip">拖動滑桿看看 <b>margin</b>（外距）、<b>border</b>（邊框）、<b>padding</b>（內距）如何影響盒子與內容。</p>
+
+  <div class="panel">
+    <!-- 控制區 -->
+    <section class="controls" aria-label="控制面板">
+      <div class="control">
+        <label>Margin 外距 <span class="value" id="vMargin">24px</span></label>
+        <input id="margin" type="range" min="0" max="80" value="24" />
+      </div>
+      <div class="control">
+        <label>Border 邊框 <span class="value" id="vBorder">4px</span></label>
+        <input id="border" type="range" min="0" max="24" value="4" />
+      </div>
+      <div class="control">
+        <label>Padding 內距 <span class="value" id="vPadding">16px</span></label>
+        <input id="padding" type="range" min="0" max="80" value="16" />
+      </div>
+      <div class="control">
+        <label style="display:flex; align-items:center; gap:8px;">
+          <input id="showOutline" type="checkbox" checked />
+          顯示 margin 輪廓（粉紅虛線）
+        </label>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="dot c-margin"></i>margin 外距（粉）</span>
+        <span><i class="dot c-border"></i>border 邊框（紅）</span>
+        <span><i class="dot c-padding"></i>padding 內距（黃）</span>
+        <span><i class="dot c-content"></i>content 內容（藍）</span>
+      </div>
+      <div class="footerNote">* 本示例使用 <code>box-sizing: content-box</code>（瀏覽器預設）。</div>
+    </section>
+
+    <!-- 視覺舞台 -->
+    <section class="stageWrap" aria-label="視覺舞台">
+      <div class="wrapper">
+        <div class="box outline" id="box">
+          <div class="content">Content 區塊</div>
+        </div>
+      </div>
+
+      <div class="labels" aria-hidden="true">
+        <code>margin: <span id="codeMargin">24px</span>;</code>
+        <code>border: <span id="codeBorder">4px</span> solid #ef4444;</code>
+        <code>padding: <span id="codePadding">16px</span>;</code>
+      </div>
+
+      <p class="hint">粉紅虛線框顯示的是「外距的參考輪廓」。實際上 <b>margin</b> 是透明的空間，
+        你會看到它把紅色邊框從外層條紋背景（wrapper）推開。</p>
+    </section>
+  </div>
+
+  <script>
+    const root = document.documentElement;
+    const box = document.getElementById('box');
+
+    const rMargin = document.getElementById('margin');
+    const rBorder = document.getElementById('border');
+    const rPadding = document.getElementById('padding');
+
+    const vMargin = document.getElementById('vMargin');
+    const vBorder = document.getElementById('vBorder');
+    const vPadding = document.getElementById('vPadding');
+
+    const codeMargin = document.getElementById('codeMargin');
+    const codeBorder = document.getElementById('codeBorder');
+    const codePadding = document.getElementById('codePadding');
+
+    const showOutline = document.getElementById('showOutline');
+
+    function setVar(name, val) { root.style.setProperty(name, val); }
+
+    function update() {
+      const m = Number(rMargin.value) || 0;
+      const b = Number(rBorder.value) || 0;
+      const p = Number(rPadding.value) || 0;
+
+      setVar('--m', m);
+      setVar('--b', b);
+      setVar('--p', p);
+
+      vMargin.textContent = m + 'px';
+      vBorder.textContent = b + 'px';
+      vPadding.textContent = p + 'px';
+
+      codeMargin.textContent = m + 'px';
+      codeBorder.textContent = b + 'px';
+      codePadding.textContent = p + 'px';
+    }
+
+    rMargin.addEventListener('input', update);
+    rBorder.addEventListener('input', update);
+    rPadding.addEventListener('input', update);
+
+    showOutline.addEventListener('change', (e) => {
+      box.classList.toggle('outline', e.target.checked);
+    });
+
+    update();
+  </script>
+</body>
+</html>
